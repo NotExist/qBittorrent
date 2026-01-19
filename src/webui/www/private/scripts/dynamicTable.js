@@ -1694,14 +1694,34 @@ window.qBittorrent.DynamicTable ??= (() => {
 
             if ((filterTerms !== undefined) && (filterTerms !== null)) {
                 const filterBy = document.getElementById("torrentsFilterSelect").value;
-                const textToSearch = row["full_data"][filterBy].toLowerCase();
-                if (filterTerms instanceof RegExp) {
-                    if (!filterTerms.test(textToSearch))
+
+                // Special handling for Info Hash: search both v1 and v2
+                if (filterBy === "infohash") {
+                    const v1Hash = row["full_data"]["infohash_v1"].toLowerCase();
+                    const v2Hash = row["full_data"]["infohash_v2"].toLowerCase();
+                    let matchFound = false;
+
+                    if (filterTerms instanceof RegExp) {
+                        matchFound = filterTerms.test(v1Hash) || filterTerms.test(v2Hash);
+                    }
+                    else {
+                        matchFound = window.qBittorrent.Misc.containsAllTerms(v1Hash, filterTerms)
+                            || window.qBittorrent.Misc.containsAllTerms(v2Hash, filterTerms);
+                    }
+
+                    if (!matchFound)
                         return false;
                 }
                 else {
-                    if ((filterTerms.length > 0) && !window.qBittorrent.Misc.containsAllTerms(textToSearch, filterTerms))
-                        return false;
+                    const textToSearch = row["full_data"][filterBy].toLowerCase();
+                    if (filterTerms instanceof RegExp) {
+                        if (!filterTerms.test(textToSearch))
+                            return false;
+                    }
+                    else {
+                        if ((filterTerms.length > 0) && !window.qBittorrent.Misc.containsAllTerms(textToSearch, filterTerms))
+                            return false;
+                    }
                 }
             }
 
